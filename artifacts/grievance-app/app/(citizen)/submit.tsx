@@ -38,7 +38,17 @@ export default function SubmitComplaint() {
   const [photos, setPhotos] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState(false);
+  const [successId, setSuccessId] = useState<string | null>(null);
+
+  function resetForm() {
+    setTitle("");
+    setCategory("");
+    setDescription("");
+    setLocation("");
+    setPhotos([]);
+    setError("");
+    setSuccessId(null);
+  }
 
   async function pickFromGallery() {
     if (photos.length >= MAX_PHOTOS) {
@@ -103,17 +113,14 @@ export default function SubmitComplaint() {
         photos: photos.length > 0 ? photos : undefined,
       });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      setSuccess(true);
-      setTimeout(() => {
-        router.push(`/complaint/${complaint.id}` as any);
-      }, 1200);
+      setSuccessId(complaint.id);
     } catch {
       setError("Failed to submit. Please try again.");
     }
     setLoading(false);
   }
 
-  if (success) {
+  if (successId) {
     return (
       <View style={[styles.flex, styles.successContainer, { backgroundColor: colors.background }]}>
         <View style={[styles.successIcon, { backgroundColor: colors.successLight }]}>
@@ -121,8 +128,32 @@ export default function SubmitComplaint() {
         </View>
         <Text style={[styles.successTitle, { color: colors.foreground }]}>Complaint Submitted!</Text>
         <Text style={[styles.successSub, { color: colors.mutedForeground }]}>
-          Your grievance has been registered. You can track its status anytime.
+          Your grievance <Text style={{ fontFamily: "Inter_600SemiBold" }}>{successId}</Text> has been registered. You can track its status anytime.
         </Text>
+
+        <View style={styles.successActions}>
+          <Pressable
+            style={({ pressed }) => [
+              styles.viewBtn,
+              { backgroundColor: colors.primary, opacity: pressed ? 0.85 : 1 },
+            ]}
+            onPress={() => router.push(`/complaint/${successId}` as any)}
+          >
+            <Feather name="eye" size={18} color="#fff" />
+            <Text style={styles.viewBtnText}>View Complaint</Text>
+          </Pressable>
+
+          <Pressable
+            style={({ pressed }) => [
+              styles.anotherBtn,
+              { borderColor: colors.primary, opacity: pressed ? 0.85 : 1 },
+            ]}
+            onPress={resetForm}
+          >
+            <Feather name="plus-circle" size={18} color={colors.primary} />
+            <Text style={[styles.anotherBtnText, { color: colors.primary }]}>Submit Another</Text>
+          </Pressable>
+        </View>
       </View>
     );
   }
@@ -411,4 +442,24 @@ const styles = StyleSheet.create({
   },
   successTitle: { fontSize: 24, fontFamily: "Inter_700Bold", textAlign: "center" },
   successSub: { fontSize: 14, fontFamily: "Inter_400Regular", textAlign: "center", lineHeight: 22 },
+  successActions: { width: "100%", gap: 12, marginTop: 8 },
+  viewBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+    borderRadius: 14,
+    paddingVertical: 15,
+  },
+  viewBtnText: { color: "#fff", fontSize: 16, fontFamily: "Inter_600SemiBold" },
+  anotherBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+    borderRadius: 14,
+    paddingVertical: 15,
+    borderWidth: 1.5,
+  },
+  anotherBtnText: { fontSize: 16, fontFamily: "Inter_600SemiBold" },
 });
