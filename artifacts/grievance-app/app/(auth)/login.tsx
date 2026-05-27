@@ -40,13 +40,6 @@ export default function LoginScreen() {
     setLoading(false);
     if (!res.success) {
       setError(res.error || "Login failed.");
-    } else {
-      const role = res.role;
-      if (role === "admin") {
-        router.replace("/(admin)" as any);
-      } else {
-        router.replace("/(citizen)" as any);
-      }
     }
   }
 

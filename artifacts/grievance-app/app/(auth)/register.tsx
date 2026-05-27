@@ -45,8 +45,6 @@ export default function RegisterScreen() {
     setLoading(false);
     if (!res.success) {
       setError(res.error || "Registration failed.");
-    } else {
-      router.replace("/(citizen)" as any);
     }
   }
 
