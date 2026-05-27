@@ -43,7 +43,11 @@ export default function RegisterScreen() {
     setError("");
     const res = await register(name.trim(), email.trim(), phone.trim(), password);
     setLoading(false);
-    if (!res.success) setError(res.error || "Registration failed.");
+    if (!res.success) {
+      setError(res.error || "Registration failed.");
+    } else {
+      router.replace("/(citizen)" as any);
+    }
   }
 
   return (

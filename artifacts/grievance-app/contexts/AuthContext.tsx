@@ -15,7 +15,7 @@ export interface User {
 interface AuthContextValue {
   user: User | null;
   isLoading: boolean;
-  login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
+  login: (email: string, password: string) => Promise<{ success: boolean; error?: string; role?: string }>;
   register: (name: string, email: string, phone: string, password: string) => Promise<{ success: boolean; error?: string }>;
   logout: () => Promise<void>;
 }
@@ -78,7 +78,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const { password: _pw, ...userData } = found;
     await AsyncStorage.setItem(SESSION_KEY, JSON.stringify(userData));
     setUser(userData);
-    return { success: true };
+    return { success: true, role: userData.role };
   }
 
   async function register(name: string, email: string, phone: string, password: string) {
