@@ -5,6 +5,8 @@ import React, { useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Image,
+  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -55,6 +57,7 @@ export default function ComplaintDetail() {
   const [updating, setUpdating] = useState(false);
   const [showUpdatePanel, setShowUpdatePanel] = useState(false);
   const [selectedStatus, setSelectedStatus] = useState<ComplaintStatus | null>(null);
+  const [lightboxUri, setLightboxUri] = useState<string | null>(null);
 
   if (!complaint) {
     return (
@@ -121,7 +124,59 @@ export default function ComplaintDetail() {
           </View>
           <StatusBadge status={complaint.status} />
           <Text style={[styles.description, { color: colors.foreground }]}>{complaint.description}</Text>
+
+          {complaint.photos && complaint.photos.length > 0 && (
+            <View style={styles.photosSection}>
+              <View style={styles.photosHeader}>
+                <Feather name="image" size={14} color={colors.mutedForeground} />
+                <Text style={[styles.photosLabel, { color: colors.mutedForeground }]}>
+                  {complaint.photos.length} photo{complaint.photos.length > 1 ? "s" : ""} attached
+                </Text>
+              </View>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.photosRow}
+              >
+                {complaint.photos.map((uri, idx) => (
+                  <Pressable
+                    key={idx}
+                    onPress={() => setLightboxUri(uri)}
+                    style={({ pressed }) => [styles.photoThumbWrap, { opacity: pressed ? 0.85 : 1 }]}
+                  >
+                    <Image source={{ uri }} style={styles.photoThumb} resizeMode="cover" />
+                  </Pressable>
+                ))}
+              </ScrollView>
+            </View>
+          )}
         </View>
+
+        <Modal
+          visible={lightboxUri !== null}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setLightboxUri(null)}
+        >
+          <Pressable
+            style={styles.lightboxOverlay}
+            onPress={() => setLightboxUri(null)}
+          >
+            {lightboxUri && (
+              <Image
+                source={{ uri: lightboxUri }}
+                style={styles.lightboxImage}
+                resizeMode="contain"
+              />
+            )}
+            <Pressable
+              style={[styles.lightboxClose, { backgroundColor: colors.card }]}
+              onPress={() => setLightboxUri(null)}
+            >
+              <Feather name="x" size={20} color={colors.foreground} />
+            </Pressable>
+          </Pressable>
+        </Modal>
 
         <View style={[styles.metaCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
           {[
@@ -431,4 +486,27 @@ const styles = StyleSheet.create({
   msgCountText: { color: "#fff", fontSize: 11, fontFamily: "Inter_700Bold" },
   notFound: { fontSize: 16, fontFamily: "Inter_400Regular", marginBottom: 12 },
   back: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
+  photosSection: { gap: 10, marginTop: 4 },
+  photosHeader: { flexDirection: "row", alignItems: "center", gap: 6 },
+  photosLabel: { fontSize: 12, fontFamily: "Inter_500Medium" },
+  photosRow: { gap: 10 },
+  photoThumbWrap: { borderRadius: 12, overflow: "hidden" },
+  photoThumb: { width: 100, height: 100, borderRadius: 12 },
+  lightboxOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.92)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  lightboxImage: { width: "100%", height: "80%" },
+  lightboxClose: {
+    position: "absolute",
+    top: 56,
+    right: 20,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: "center",
+    justifyContent: "center",
+  },
 });

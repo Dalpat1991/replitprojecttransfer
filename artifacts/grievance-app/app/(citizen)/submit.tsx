@@ -1,9 +1,12 @@
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
+import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
+  Image,
   Platform,
   Pressable,
   ScrollView,
@@ -19,6 +22,8 @@ import { useGrievance } from "@/contexts/GrievanceContext";
 import { ComplaintCategory, CATEGORIES } from "@/components/CategoryIcon";
 import { categoryIcon } from "@/components/CategoryIcon";
 
+const MAX_PHOTOS = 4;
+
 export default function SubmitComplaint() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -30,9 +35,55 @@ export default function SubmitComplaint() {
   const [category, setCategory] = useState<ComplaintCategory | "">("");
   const [description, setDescription] = useState("");
   const [location, setLocation] = useState("");
+  const [photos, setPhotos] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
+
+  async function pickFromGallery() {
+    if (photos.length >= MAX_PHOTOS) {
+      Alert.alert("Limit reached", `You can attach up to ${MAX_PHOTOS} photos.`);
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ["images"],
+      allowsMultipleSelection: true,
+      selectionLimit: MAX_PHOTOS - photos.length,
+      quality: 0.55,
+      base64: true,
+    });
+    if (!result.canceled) {
+      const uris = result.assets
+        .filter((a) => a.base64)
+        .map((a) => `data:image/jpeg;base64,${a.base64}`);
+      setPhotos((prev) => [...prev, ...uris].slice(0, MAX_PHOTOS));
+    }
+  }
+
+  async function pickFromCamera() {
+    if (photos.length >= MAX_PHOTOS) {
+      Alert.alert("Limit reached", `You can attach up to ${MAX_PHOTOS} photos.`);
+      return;
+    }
+    const { status } = await ImagePicker.requestCameraPermissionsAsync();
+    if (status !== "granted") {
+      Alert.alert("Permission needed", "Camera access is required to take photos.");
+      return;
+    }
+    const result = await ImagePicker.launchCameraAsync({
+      quality: 0.55,
+      base64: true,
+    });
+    if (!result.canceled && result.assets[0].base64) {
+      setPhotos((prev) =>
+        [...prev, `data:image/jpeg;base64,${result.assets[0].base64}`].slice(0, MAX_PHOTOS)
+      );
+    }
+  }
+
+  function removePhoto(index: number) {
+    setPhotos((prev) => prev.filter((_, i) => i !== index));
+  }
 
   async function handleSubmit() {
     if (!title.trim() || !category || !description.trim() || !location.trim()) {
@@ -49,6 +100,7 @@ export default function SubmitComplaint() {
         title: title.trim(),
         description: description.trim(),
         location: location.trim(),
+        photos: photos.length > 0 ? photos : undefined,
       });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setSuccess(true);
@@ -179,6 +231,78 @@ export default function SubmitComplaint() {
         </View>
       </View>
 
+      <View style={styles.field}>
+        <View style={styles.photoHeader}>
+          <Text style={[styles.label, { color: colors.foreground }]}>
+            Evidence Photos
+          </Text>
+          <Text style={[styles.photoCount, { color: colors.mutedForeground }]}>
+            {photos.length}/{MAX_PHOTOS}
+          </Text>
+        </View>
+
+        {photos.length > 0 && (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.photoRow}
+          >
+            {photos.map((uri, idx) => (
+              <View key={idx} style={styles.photoThumbWrap}>
+                <Image source={{ uri }} style={styles.photoThumb} resizeMode="cover" />
+                <Pressable
+                  style={[styles.removeBtn, { backgroundColor: colors.error }]}
+                  onPress={() => removePhoto(idx)}
+                  hitSlop={8}
+                >
+                  <Feather name="x" size={10} color="#fff" />
+                </Pressable>
+              </View>
+            ))}
+          </ScrollView>
+        )}
+
+        <View style={styles.photoActions}>
+          {Platform.OS !== "web" && (
+            <Pressable
+              style={({ pressed }) => [
+                styles.photoBtn,
+                {
+                  backgroundColor: colors.card,
+                  borderColor: colors.border,
+                  opacity: pressed || photos.length >= MAX_PHOTOS ? 0.6 : 1,
+                },
+              ]}
+              onPress={pickFromCamera}
+              disabled={photos.length >= MAX_PHOTOS}
+            >
+              <Feather name="camera" size={18} color={colors.primary} />
+              <Text style={[styles.photoBtnText, { color: colors.primary }]}>Camera</Text>
+            </Pressable>
+          )}
+          <Pressable
+            style={({ pressed }) => [
+              styles.photoBtn,
+              {
+                backgroundColor: colors.card,
+                borderColor: colors.border,
+                opacity: pressed || photos.length >= MAX_PHOTOS ? 0.6 : 1,
+                flex: Platform.OS === "web" ? 1 : undefined,
+              },
+            ]}
+            onPress={pickFromGallery}
+            disabled={photos.length >= MAX_PHOTOS}
+          >
+            <Feather name="image" size={18} color={colors.primary} />
+            <Text style={[styles.photoBtnText, { color: colors.primary }]}>Gallery</Text>
+          </Pressable>
+        </View>
+
+        <Text style={[styles.photoHint, { color: colors.mutedForeground }]}>
+          Attach photos as evidence to help resolve your complaint faster
+        </Text>
+      </View>
+
       <Pressable
         style={({ pressed }) => [
           styles.submitBtn,
@@ -239,6 +363,34 @@ const styles = StyleSheet.create({
   input: { flex: 1, fontSize: 15, fontFamily: "Inter_400Regular" },
   textArea: { minHeight: 100, lineHeight: 22 },
   charCount: { fontSize: 12, fontFamily: "Inter_400Regular", textAlign: "right" },
+  photoHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  photoCount: { fontSize: 12, fontFamily: "Inter_500Medium" },
+  photoRow: { gap: 10, paddingVertical: 4 },
+  photoThumbWrap: { width: 90, height: 90, position: "relative" },
+  photoThumb: { width: 90, height: 90, borderRadius: 12 },
+  removeBtn: {
+    position: "absolute",
+    top: -6,
+    right: -6,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  photoActions: { flexDirection: "row", gap: 10 },
+  photoBtn: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    borderWidth: 1.5,
+    borderRadius: 12,
+    paddingVertical: 12,
+  },
+  photoBtnText: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
+  photoHint: { fontSize: 12, fontFamily: "Inter_400Regular", lineHeight: 18 },
   submitBtn: {
     flexDirection: "row",
     alignItems: "center",

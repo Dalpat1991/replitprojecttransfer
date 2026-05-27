@@ -27,6 +27,7 @@ export interface Complaint {
   title: string;
   description: string;
   location: string;
+  photos?: string[];
   status: ComplaintStatus;
   assignedOfficer: string;
   createdAt: string;
