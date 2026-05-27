@@ -1,0 +1,8 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "OCJNfpA20FCHDwJ550Wfn"
+uri = "file://artifacts/grievance-app/assets/images/icon.png"
+type = "image"
+title = "generated_image"
