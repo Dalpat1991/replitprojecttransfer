@@ -35,6 +35,16 @@ export interface Complaint {
   feedback?: { rating: number; text: string };
 }
 
+export interface ChatMessage {
+  id: string;
+  complaintId: string;
+  senderId: string;
+  senderName: string;
+  senderRole: "citizen" | "admin";
+  text: string;
+  createdAt: string;
+}
+
 export interface Notification {
   id: string;
   userId: string;
@@ -48,12 +58,15 @@ export interface Notification {
 interface GrievanceContextValue {
   complaints: Complaint[];
   notifications: Notification[];
+  messages: ChatMessage[];
   isLoading: boolean;
   submitComplaint: (data: Omit<Complaint, "id" | "status" | "assignedOfficer" | "createdAt" | "updatedAt" | "timeline">) => Promise<Complaint>;
   updateStatus: (id: string, status: ComplaintStatus, note: string, officer?: string) => Promise<void>;
   submitFeedback: (id: string, rating: number, text: string) => Promise<void>;
   markNotificationRead: (id: string) => Promise<void>;
   markAllRead: (userId: string) => Promise<void>;
+  sendMessage: (complaintId: string, senderId: string, senderName: string, senderRole: "citizen" | "admin", text: string) => Promise<void>;
+  getMessages: (complaintId: string) => ChatMessage[];
   refresh: () => Promise<void>;
 }
 
@@ -61,6 +74,7 @@ const GrievanceContext = createContext<GrievanceContextValue | null>(null);
 
 const COMPLAINTS_KEY = "pgms_complaints";
 const NOTIFICATIONS_KEY = "pgms_notifications";
+const MESSAGES_KEY = "pgms_messages";
 
 const SEED_COMPLAINTS: Complaint[] = [
   {
@@ -167,6 +181,45 @@ async function loadComplaints(): Promise<Complaint[]> {
   return JSON.parse(raw);
 }
 
+const SEED_MESSAGES: ChatMessage[] = [
+  {
+    id: "msg_001",
+    complaintId: "CMP1001",
+    senderId: "admin_001",
+    senderName: "Raj Kumar",
+    senderRole: "admin",
+    text: "Namaste! We have received your complaint about the water supply issue in Sector 12. Our team has been deployed.",
+    createdAt: new Date(Date.now() - 2 * 86400000).toISOString(),
+  },
+  {
+    id: "msg_002",
+    complaintId: "CMP1001",
+    senderId: "user_001",
+    senderName: "Priya Sharma",
+    senderRole: "citizen",
+    text: "Thank you. When will the repair be completed? We have been without water for 3 days now.",
+    createdAt: new Date(Date.now() - 2 * 86400000 + 3600000).toISOString(),
+  },
+  {
+    id: "msg_003",
+    complaintId: "CMP1001",
+    senderId: "admin_001",
+    senderName: "Raj Kumar",
+    senderRole: "admin",
+    text: "We expect the repair to be completed by tomorrow evening. Officer Mehta is on-site right now. We apologize for the inconvenience.",
+    createdAt: new Date(Date.now() - 2 * 86400000 + 7200000).toISOString(),
+  },
+  {
+    id: "msg_004",
+    complaintId: "CMP1001",
+    senderId: "user_001",
+    senderName: "Priya Sharma",
+    senderRole: "citizen",
+    text: "Okay, thank you for the update. Please resolve it as soon as possible.",
+    createdAt: new Date(Date.now() - 1 * 86400000).toISOString(),
+  },
+];
+
 async function loadNotifications(): Promise<Notification[]> {
   const raw = await AsyncStorage.getItem(NOTIFICATIONS_KEY);
   if (!raw) {
@@ -176,15 +229,26 @@ async function loadNotifications(): Promise<Notification[]> {
   return JSON.parse(raw);
 }
 
+async function loadMessages(): Promise<ChatMessage[]> {
+  const raw = await AsyncStorage.getItem(MESSAGES_KEY);
+  if (!raw) {
+    await AsyncStorage.setItem(MESSAGES_KEY, JSON.stringify(SEED_MESSAGES));
+    return SEED_MESSAGES;
+  }
+  return JSON.parse(raw);
+}
+
 export function GrievanceProvider({ children }: { children: React.ReactNode }) {
   const [complaints, setComplaints] = useState<Complaint[]>([]);
   const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   const refresh = useCallback(async () => {
-    const [c, n] = await Promise.all([loadComplaints(), loadNotifications()]);
+    const [c, n, m] = await Promise.all([loadComplaints(), loadNotifications(), loadMessages()]);
     setComplaints(c);
     setNotifications(n);
+    setMessages(m);
     setIsLoading(false);
   }, []);
 
@@ -279,8 +343,33 @@ export function GrievanceProvider({ children }: { children: React.ReactNode }) {
     setNotifications(updated);
   }
 
+  async function sendMessage(
+    complaintId: string,
+    senderId: string,
+    senderName: string,
+    senderRole: "citizen" | "admin",
+    text: string
+  ) {
+    const msg: ChatMessage = {
+      id: `msg_${Date.now()}`,
+      complaintId,
+      senderId,
+      senderName,
+      senderRole,
+      text,
+      createdAt: new Date().toISOString(),
+    };
+    const updated = [...messages, msg];
+    await AsyncStorage.setItem(MESSAGES_KEY, JSON.stringify(updated));
+    setMessages(updated);
+  }
+
+  function getMessages(complaintId: string): ChatMessage[] {
+    return messages.filter((m) => m.complaintId === complaintId);
+  }
+
   return (
-    <GrievanceContext.Provider value={{ complaints, notifications, isLoading, submitComplaint, updateStatus, submitFeedback, markNotificationRead, markAllRead, refresh }}>
+    <GrievanceContext.Provider value={{ complaints, notifications, messages, isLoading, submitComplaint, updateStatus, submitFeedback, markNotificationRead, markAllRead, sendMessage, getMessages, refresh }}>
       {children}
     </GrievanceContext.Provider>
   );

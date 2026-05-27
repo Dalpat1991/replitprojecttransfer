@@ -30,6 +30,7 @@ function RootLayoutNav() {
       <Stack.Screen name="(admin)" />
       <Stack.Screen name="complaint/[id]" />
       <Stack.Screen name="feedback/[id]" />
+      <Stack.Screen name="chat/[id]" />
     </Stack>
   );
 }

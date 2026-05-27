@@ -46,7 +46,7 @@ export default function ComplaintDetail() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user } = useAuth();
-  const { complaints, updateStatus } = useGrievance();
+  const { complaints, updateStatus, getMessages } = useGrievance();
 
   const complaint = complaints.find((c) => c.id === id);
 
@@ -286,6 +286,22 @@ export default function ComplaintDetail() {
           </View>
         )}
 
+        <Pressable
+          style={({ pressed }) => [
+            styles.chatBtn,
+            { backgroundColor: colors.card, borderColor: colors.border, opacity: pressed ? 0.85 : 1 },
+          ]}
+          onPress={() => router.push(`/chat/${complaint.id}` as any)}
+        >
+          <Feather name="message-circle" size={18} color={colors.primary} />
+          <Text style={[styles.chatBtnText, { color: colors.primary }]}>Open Chat</Text>
+          {getMessages(complaint.id).length > 0 && (
+            <View style={[styles.msgCount, { backgroundColor: colors.primary }]}>
+              <Text style={styles.msgCountText}>{getMessages(complaint.id).length}</Text>
+            </View>
+          )}
+        </Pressable>
+
         {canFeedback && (
           <Pressable
             style={({ pressed }) => [
@@ -394,6 +410,25 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
   },
   feedbackBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
+  chatBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+    borderRadius: 14,
+    borderWidth: 1,
+    paddingVertical: 16,
+  },
+  chatBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold", flex: 1, textAlign: "center" },
+  msgCount: {
+    minWidth: 22,
+    height: 22,
+    borderRadius: 11,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 6,
+  },
+  msgCountText: { color: "#fff", fontSize: 11, fontFamily: "Inter_700Bold" },
   notFound: { fontSize: 16, fontFamily: "Inter_400Regular", marginBottom: 12 },
   back: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
 });
