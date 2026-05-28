@@ -29,6 +29,7 @@ export default function RegisterScreen() {
   const [showPw, setShowPw] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [registered, setRegistered] = useState(false);
 
   async function handleRegister() {
     if (!name.trim() || !email.trim() || !phone.trim() || !password.trim()) {
@@ -45,7 +46,33 @@ export default function RegisterScreen() {
     setLoading(false);
     if (!res.success) {
       setError(res.error || "Registration failed.");
+    } else {
+      setRegistered(true);
     }
+  }
+
+  if (registered) {
+    return (
+      <View style={[styles.flex, styles.successContainer, { backgroundColor: colors.background }]}>
+        <View style={[styles.successIcon, { backgroundColor: colors.successLight }]}>
+          <Feather name="check-circle" size={40} color={colors.success} />
+        </View>
+        <Text style={[styles.successTitle, { color: colors.foreground }]}>Account Created!</Text>
+        <Text style={[styles.successSub, { color: colors.mutedForeground }]}>
+          Your account has been registered successfully. Please sign in with your email and password.
+        </Text>
+        <Pressable
+          style={({ pressed }) => [
+            styles.goSignInBtn,
+            { backgroundColor: colors.primary, opacity: pressed ? 0.85 : 1 },
+          ]}
+          onPress={() => router.replace("/(auth)/login?registered=1" as any)}
+        >
+          <Feather name="log-in" size={18} color="#fff" />
+          <Text style={styles.goSignInText}>Go to Sign In</Text>
+        </Pressable>
+      </View>
+    );
   }
 
   return (
@@ -108,7 +135,7 @@ export default function RegisterScreen() {
               <Feather name="lock" size={16} color={colors.mutedForeground} />
               <TextInput
                 style={[styles.input, { color: colors.foreground }]}
-                placeholder="Create a password"
+                placeholder="Min. 6 characters"
                 placeholderTextColor={colors.mutedForeground}
                 value={password}
                 onChangeText={setPassword}
@@ -190,4 +217,36 @@ const styles = StyleSheet.create({
   switchRow: { flexDirection: "row", justifyContent: "center", marginTop: 24 },
   switchText: { fontSize: 14, fontFamily: "Inter_400Regular" },
   switchLink: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
+  successContainer: {
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 36,
+    gap: 16,
+  },
+  successIcon: {
+    width: 88,
+    height: 88,
+    borderRadius: 44,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  successTitle: { fontSize: 26, fontFamily: "Inter_700Bold", textAlign: "center" },
+  successSub: {
+    fontSize: 14,
+    fontFamily: "Inter_400Regular",
+    textAlign: "center",
+    lineHeight: 22,
+  },
+  goSignInBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+    borderRadius: 14,
+    paddingVertical: 15,
+    paddingHorizontal: 32,
+    marginTop: 8,
+    width: "100%",
+  },
+  goSignInText: { color: "#fff", fontSize: 16, fontFamily: "Inter_600SemiBold" },
 });

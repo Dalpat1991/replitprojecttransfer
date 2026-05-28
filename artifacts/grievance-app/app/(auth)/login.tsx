@@ -1,9 +1,8 @@
 import { Feather } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useState } from "react";
 import {
   ActivityIndicator,
-  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -22,6 +21,7 @@ export default function LoginScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { login } = useAuth();
+  const { registered } = useLocalSearchParams<{ registered?: string }>();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -68,6 +68,15 @@ export default function LoginScreen() {
 
         <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <Text style={[styles.cardTitle, { color: colors.foreground }]}>Sign in</Text>
+
+          {registered === "1" && (
+            <View style={[styles.successBox, { backgroundColor: colors.successLight }]}>
+              <Feather name="check-circle" size={14} color={colors.success} />
+              <Text style={[styles.successText, { color: colors.success }]}>
+                Account created! Sign in with your email and password.
+              </Text>
+            </View>
+          )}
 
           {error ? (
             <View style={[styles.errorBox, { backgroundColor: colors.errorLight }]}>
@@ -164,6 +173,14 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   cardTitle: { fontSize: 22, fontFamily: "Inter_700Bold" },
+  successBox: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 8,
+    padding: 12,
+    borderRadius: 10,
+  },
+  successText: { fontSize: 13, fontFamily: "Inter_500Medium", flex: 1, lineHeight: 18 },
   errorBox: {
     flexDirection: "row",
     alignItems: "center",

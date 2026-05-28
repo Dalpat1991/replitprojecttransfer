@@ -97,9 +97,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
     const updated = [...users, newUser];
     await AsyncStorage.setItem(USERS_KEY, JSON.stringify(updated));
-    const { password: _pw, ...userData } = newUser;
-    await AsyncStorage.setItem(SESSION_KEY, JSON.stringify(userData));
-    setUser(userData);
     return { success: true };
   }
 
